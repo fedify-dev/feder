@@ -32,6 +32,33 @@ run = ["cargo fmt", "hongdown --write", "mise fmt"]
 description = "Run the Rust tests"
 run = "cargo test --workspace --all-features"
 
+[tasks.build]
+description = "Build Feder and its workspace examples for the host"
+run = "cargo build --workspace"
+
+# For ESP32-S3 development
+
+[tasks."install:esp32s3"]
+description = "Install the Espressif Rust toolchain for ESP32-S3"
+tools = { "cargo:espup" = "0.19.0" }
+run = "espup install --targets esp32s3"
+
+[tasks."build:esp32s3"]
+description = "Cross-compile Feder's portable crates for ESP32-S3 with ESP-IDF"
+run = "rustup run esp cargo build -Z build-std=core,alloc --target xtensa-esp32s3-espidf -p feder-core -p feder-vocab --lib"
+
+[tasks."flash:esp32s3"]
+description = "Flash ESP32-S3 firmware in QIO mode and open the serial monitor"
+tools = { "cargo:espflash" = "4.7.0" }
+usage = 'arg "<firmware>" help="Path to the firmware ELF"'
+run = '''
+firmware_dir="$(dirname "$usage_firmware")"
+espflash flash --chip esp32s3 --flash-mode qio --monitor \
+  --bootloader "$firmware_dir/bootloader.bin" \
+  --partition-table "$firmware_dir/partition-table.bin" \
+  "$usage_firmware"
+'''
+
 [tasks.bump]
 description = "Preview a workspace version bump"
 usage = 'arg "<version>" help="Target release version, e.g. 1.2.5"'
